@@ -1,7 +1,5 @@
 #pragma once
 
-#include <SDL3/SDL.h>
-
 #include <vector>
 #include <memory>
 #include <optional> 
@@ -26,6 +24,8 @@ struct Node {
     Node* result; //middle half-size square after 2^(k-2) generations
 };
 
+// base cases 
+
 struct NodeArrayHash {
     std::size_t operator()(const std::array<Node*, 4>& a) const noexcept {
         std::size_t h = 0;
@@ -39,10 +39,14 @@ struct NodeArrayHash {
 class Quadtree {
 public:
     Quadtree(int p_length);
+
+    Node* root = nullptr;
     
-    void insert(Point p);
+    Node* insert(Point p, Node* start_n = nullptr);
+    Node* evolve(Node* n);
+    Node* expandRoot();
     
-    std::vector<Cell> aliveCells();
+    std::vector<Cell> aliveCells(Node* start_n = nullptr);
 
 private:
     int length;
@@ -50,11 +54,22 @@ private:
 
     Node* dead;
     Node* alive;
-    Node* root = nullptr;
     
-    Node* join(std::array<Node*, 4> arr);
+    Node* join(const std::array<Node*, 4>& arr);
+
+    Node* baseCase(Node* n);
+    Node* assembleAuxNodes(Node* n, char cardinality);
+    Node* assembleMiddleNode(
+        Node* n1, Node* n2, Node* n3,
+        Node* n4, Node* n5, Node* n6,
+        Node* n7, Node* n8, Node* n9
+    );
+    Node* getCenterNode(Node* n);
+
+    bool isAlive(Point p, Node* start_n = nullptr);
 
     void recurse(std::vector<Cell>& cells, Node* n, Point curr_position, float curr_length);
 
     std::unordered_map<std::array<Node*, 4>, Node*, NodeArrayHash> table;
+    std::unordered_map<Node*, Node*, NodeArrayHash> result_table;
 };

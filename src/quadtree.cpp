@@ -12,12 +12,10 @@ using namespace::std;
 Quadtree::Quadtree(int p_length) {
     length = p_length;
     max_level = log2(length);
-
     
     dead = new Node{
-        {nullptr, nullptr, nullptr, nullptr}, 0, 0, nullptr
+        {nullptr, nullptr, nullptr, nullptr}, 0, 0, nullptr // children, pop, level, result
     };
-
     alive = new Node{
         {nullptr, nullptr, nullptr, nullptr}, 1, 0, nullptr
     };
@@ -28,10 +26,11 @@ Quadtree::Quadtree(int p_length) {
         array<Node*, 4> children{child, child, child, child};
         child = join(children);
     }
+
     root = child;
 }
 
-Node* Quadtree::join(array<Node*, 4> arr){
+Node* Quadtree::join(const array<Node*, 4>& arr) { //TODO: DELETE NEW OBJECTS
     if (table.contains(arr)) return table.at(arr);
     else {
         int new_level = arr[0]->level + 1;
@@ -48,11 +47,43 @@ Node* Quadtree::join(array<Node*, 4> arr){
     }
 }
 
-void Quadtree::insert(Point p) { // NOTE: no check for put of bounds, such a value clamps to maximum, so lower right corner 
-    Node* curr_quad = root; 
-    Node* prev_quad;
+bool Quadtree::isAlive(Point p, Node* start_n) {
+    if (!start_n) start_n = root;
 
-    int curr_len = length;
+    Node* curr_quad = start_n; 
+
+    int curr_len = pow(2, start_n->level);
+
+    int curr_x = p.x;
+    int curr_y = p.y;
+
+    int curr_card;
+
+    // goes down to node representing point p, stores in last `curr_quad`
+    for (int i = start_n->level; i > 0; i--){
+        bool right_side = curr_x >= curr_len/2;
+        bool bottom_side = curr_y >= curr_len/2; 
+
+        curr_card = right_side + 2 * bottom_side;
+        curr_quad = curr_quad->children[curr_card];
+
+        if (right_side) curr_x -= curr_len/2;
+        if (bottom_side) curr_y -= curr_len/2;
+        curr_len /= 2;
+    }
+    
+    if (curr_quad == alive) return true;
+    return false;
+}
+
+
+Node* Quadtree::insert(const Point p, Node* start_n) { // NOTE: no check for out of bounds, such a value clamps to maximum, so lower right corner 
+    bool from_root = !start_n;
+    if (from_root) start_n = root;
+
+    Node* curr_quad = start_n; 
+
+    int curr_len = pow(2, start_n->level);
 
     int curr_x = p.x;
     int curr_y = p.y;
@@ -67,16 +98,15 @@ void Quadtree::insert(Point p) { // NOTE: no check for put of bounds, such a val
     vector<PathStep> path;  
 
     // goes down to node representing point p, stores in last `curr_quad`
-    for (int i = max_level; i > 0; i--){
+    for (int i = curr_quad->level; i > 0; i--){
         bool right_side = curr_x >= curr_len/2;
         bool bottom_side = curr_y >= curr_len/2; 
 
         curr_card = right_side + 2 * bottom_side;
 
-        prev_quad = curr_quad;
+        path.push_back({curr_quad, curr_card});
 
         curr_quad = curr_quad->children[curr_card];
-        path.push_back({prev_quad, curr_card});
 
         if (right_side) curr_x -= curr_len/2;
         if (bottom_side) curr_y -= curr_len/2;
@@ -86,22 +116,189 @@ void Quadtree::insert(Point p) { // NOTE: no check for put of bounds, such a val
     curr_quad = alive;
 
     // goes back up, rebuilding nodes and emplacing them into the table
-    for (int k = 0; k < max_level; k++){
+    for (int k = (int)path.size() - 1; k >= 0; k--){
         array<Node*, 4> arr;
         for (int i = 0; i < 4; i++){
-            if (i == curr_card) {
-                arr[i] = curr_quad;
-            } else arr[i] = prev_quad->children[i];
+            arr[i] = (i == path[k].cardinality) ? curr_quad : path[k].node->children[i];
         }
         curr_quad = join(arr);
-        path.pop_back();
-        if (path.size() != 0){ // NOTE: feels like this is only a patch
-            prev_quad = path.back().node;
-            curr_card = path.back().cardinality;
-        }
-
-        if (k == max_level - 1) root = curr_quad;
     }
+
+    if (from_root) root = curr_quad;
+
+    return curr_quad;
+}
+
+/// Calculates center of 4x4 level 2 node
+Node* Quadtree::baseCase(Node* n) {
+    Node* center = join({dead, dead, dead, dead});
+
+    if (n->result) return n->result;
+
+    for (float i = 1; i <= 2; i++) {
+        for (float j = 1; j <= 2; j++) {
+            int neighbours = 0;
+            bool status = isAlive({i, j}, n);
+            for (float dx = -1; dx <= 1; dx++) {
+                for (float dy = -1; dy <= 1; dy++) {
+                    if ((dx || dy) && (isAlive({i + dx, j + dy}, n))) neighbours++;
+                }
+            }
+            if (status) {
+                if (neighbours == 2 || neighbours == 3) center = insert({i-1, j-1}, center);
+            } 
+            else if (neighbours == 3) center = insert({i-1, j-1}, center);
+        }
+    }
+    n->result = center;
+
+    return center;
+}
+
+Node* Quadtree::assembleAuxNodes(Node* n, char cardinality) {
+    auto c = n->children;
+
+    switch (cardinality) {
+        case 'N':
+            return join({
+                c[0]->children[1],
+                c[1]->children[0],
+                c[0]->children[3],
+                c[1]->children[2]
+            });
+
+        case 'E':
+            return join({
+                c[1]->children[2],
+                c[1]->children[3],
+                c[3]->children[0],
+                c[3]->children[1]
+            });
+
+        case 'S':
+            return join({
+                c[2]->children[1],
+                c[3]->children[0],
+                c[2]->children[3],
+                c[3]->children[2]
+            });
+
+        case 'W':
+            return join({
+                c[0]->children[2],
+                c[0]->children[3],
+                c[2]->children[0],
+                c[2]->children[1]
+            });
+
+        case 'C':
+            return join({
+                c[0]->children[3],
+                c[1]->children[2],
+                c[2]->children[1],
+                c[3]->children[0]
+            });
+    }
+
+    return n;
+}
+
+Node* Quadtree::assembleMiddleNode(
+    Node* n1, Node* n2, Node* n3,
+    Node* n4, Node* n5, Node* n6,
+    Node* n7, Node* n8, Node* n9
+) {
+    Node* nw = join({
+        n1->children[3],
+        n2->children[2],
+        n4->children[1],
+        n5->children[0]
+    });
+
+    Node* ne = join({
+        n2->children[3],
+        n3->children[2],
+        n5->children[1],
+        n6->children[0]
+    });
+
+    Node* sw = join({
+        n4->children[3],
+        n5->children[2],
+        n7->children[1],
+        n8->children[0]
+    });
+
+    Node* se = join({
+        n5->children[3],
+        n6->children[2],
+        n8->children[1],
+        n9->children[0]
+    });
+
+    return join({nw, ne, sw, se});
+}
+
+Node* Quadtree::getCenterNode(Node* n) {
+    return join({
+        n->children[0]->children[3], 
+        n->children[1]->children[2], 
+        n->children[2]->children[1],
+        n->children[3]->children[0] 
+    });
+}
+
+Node* Quadtree::evolve(Node* n) {
+    if (n->level == 2) return baseCase(n);
+    if (n->result) return n->result;
+    else {
+        Node* node1Res = evolve(n->children[0]);
+        Node* node2Res = evolve(assembleAuxNodes(n, 'N'));
+        Node* node3Res = evolve(n->children[1]);
+        Node* node4Res = evolve(assembleAuxNodes(n, 'W'));
+        Node* node5Res = evolve(assembleAuxNodes(n, 'C'));
+        Node* node6Res = evolve(assembleAuxNodes(n, 'E'));
+        Node* node7Res = evolve(n->children[2]);
+        Node* node8Res = evolve(assembleAuxNodes(n, 'S'));
+        Node* node9Res = evolve(n->children[3]);
+
+        Node* intermediateNode1 = join({node1Res, node2Res, node4Res, node5Res});
+        Node* intermediateNode2 = join({node2Res, node3Res, node5Res, node6Res});
+        Node* intermediateNode3 = join({node4Res, node5Res, node7Res, node8Res});
+        Node* intermediateNode4 = join({node5Res, node6Res, node8Res, node9Res});
+
+        Node* result = join({
+            evolve(intermediateNode1),
+            evolve(intermediateNode2),
+            evolve(intermediateNode3),
+            evolve(intermediateNode4)
+        });
+
+        n->result = result;
+
+        return result;
+    }
+}
+
+Node* Quadtree::expandRoot() {
+    Node* old = root;
+
+    Node* d = dead;
+    for (int i = 0; i < old->level - 1; i++) {
+        d = join({d, d, d, d});
+    }
+
+    Node* nw = join({d, d, d, old->children[0]});
+    Node* ne = join({d, d, old->children[1], d});
+    Node* sw = join({d, old->children[2], d, d});
+    Node* se = join({old->children[3], d, d, d});
+
+    root = join({nw, ne, sw, se});
+
+    length *= 2;
+    max_level++;
+
+    return root;
 }
 
 void Quadtree::recurse(vector<Cell>& cells, Node* n, Point curr_position, float curr_length) {
@@ -124,8 +321,11 @@ void Quadtree::recurse(vector<Cell>& cells, Node* n, Point curr_position, float 
     }
 }
 
-vector<Cell> Quadtree::aliveCells() {
+vector<Cell> Quadtree::aliveCells(Node* start_n) {
+    if (!start_n) start_n = root;
+
     vector<Cell> cells; 
-    recurse(cells, root, {0, 0}, length);
+    recurse(cells, start_n, {0, 0}, pow(2, start_n->level));
+
     return cells;
 }

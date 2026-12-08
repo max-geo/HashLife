@@ -7,12 +7,12 @@
 #include <array>
 
 struct Point {
-    float x;
-    float y;
+    int x;
+    int y;
 };
 
 struct Cell {
-    float x, y, length;
+    int x, y, length;
 };
 
 struct Node {
@@ -68,7 +68,7 @@ private:
 
     bool isAlive(Point p, Node* start_n = nullptr);
 
-    void recurse(std::vector<Cell>& cells, Node* n, Point curr_position, float curr_length);
+    void recurse(std::vector<Cell>& cells, Node* n, Point curr_position, int curr_length);
 
     std::unordered_map<std::array<Node*, 4>, Node*, NodeArrayHash> table;
     std::unordered_map<Node*, Node*, NodeArrayHash> result_table;

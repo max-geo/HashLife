@@ -135,12 +135,12 @@ Node* Quadtree::baseCase(Node* n) {
 
     if (n->result) return n->result;
 
-    for (float i = 1; i <= 2; i++) {
-        for (float j = 1; j <= 2; j++) {
+    for (int i = 1; i <= 2; i++) {
+        for (int j = 1; j <= 2; j++) {
             int neighbours = 0;
             bool status = isAlive({i, j}, n);
-            for (float dx = -1; dx <= 1; dx++) {
-                for (float dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
                     if ((dx || dy) && (isAlive({i + dx, j + dy}, n))) neighbours++;
                 }
             }
@@ -301,7 +301,7 @@ Node* Quadtree::expandRoot() {
     return root;
 }
 
-void Quadtree::recurse(vector<Cell>& cells, Node* n, Point curr_position, float curr_length) {
+void Quadtree::recurse(vector<Cell>& cells, Node* n, Point curr_position, int curr_length) {
     if (n->children[0] != nullptr) {
         // NOTE: idea for pruning if I remove paddings   
         // if (n->population == pow(2, 2*n->level)) {

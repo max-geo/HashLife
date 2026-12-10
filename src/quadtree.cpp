@@ -268,10 +268,10 @@ Node* Quadtree::evolve(Node* n) {
         Node* intermediateNode4 = join({node5Res, node6Res, node8Res, node9Res});
 
         Node* result = join({
-            evolve(intermediateNode1),
-            evolve(intermediateNode2),
-            evolve(intermediateNode3),
-            evolve(intermediateNode4)
+            getCenterNode(intermediateNode1),
+            getCenterNode(intermediateNode2),
+            getCenterNode(intermediateNode3),
+            getCenterNode(intermediateNode4)
         });
 
         n->result = result;

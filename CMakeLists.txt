@@ -28,6 +28,7 @@ FetchContent_MakeAvailable(SDL3)
 set(SOURCES
     src/main.cpp
     src/quadtree.cpp
+    src/rle_parser.cpp
 )
 add_executable(life ${SOURCES})
 

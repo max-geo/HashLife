@@ -1,7 +1,10 @@
 #include "quadtree.h"
+#include "rle_parser.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <string>
+#include <cmath>
+
 
 void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, float PADDING)
 {
@@ -16,13 +19,27 @@ void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, floa
 
 
 int main(int argc, char *argv[])
-{
+{   
     // TODO: zoom in, adjust cellsize without grid depending on it etc.
     if (argc < 2) {
-        std::cerr << "Arguments missing. [Q_LENGTH]";
-    }
+        std::cerr << "Arguments missing. [PATTERN_PATH]";
+        return 1;
+    }   
+
+    std::string PATTERN_PATH = argv[1];
     
-    int Q_LENGTH = std::stoi(argv[1]);
+    RLEHeader header = parseHeader(PATTERN_PATH);
+
+    int Q_LENGTH = (header.height < header.width) ? header.width : header.height;
+    int exponent = 1;
+    int pow_of_2 = pow(2, exponent);
+    while (pow_of_2 < Q_LENGTH) {
+        exponent++;
+        pow_of_2 = pow(2, exponent);
+    };
+    
+    Q_LENGTH = pow_of_2;
+
     constexpr int CELL_SIZE = 25;
     constexpr float PADDING = CELL_SIZE / 5;
 
@@ -49,11 +66,7 @@ int main(int argc, char *argv[])
         return 1;
     }
     
-    q.insert({1, 0});
-    q.insert({2, 1});
-    q.insert({0, 2});
-    q.insert({1, 2});
-    q.insert({2, 2});
+    parseRle(q, PATTERN_PATH);
 
     SDL_Event e;
 

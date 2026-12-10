@@ -25,23 +25,33 @@ int main(int argc, char *argv[])
         std::cerr << "Arguments missing. [PATTERN_PATH]";
         return 1;
     }   
-
-    std::string PATTERN_PATH = argv[1];
     
+    std::string PATTERN_PATH = argv[1];
     RLEHeader header = parseHeader(PATTERN_PATH);
+    
+    SDL_Init(SDL_INIT_VIDEO);
+    std::cout << "PROGRAM STARTED\n";
 
+    /// check screen (not window's) size
+    SDL_DisplayID display = SDL_GetPrimaryDisplay();
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
+
+    int w;
+    w = mode->w;
+
+    /// pattern's biggest dimension
     int Q_LENGTH = (header.height < header.width) ? header.width : header.height;
-    int exponent = 1;
-    int pow_of_2 = pow(2, exponent);
-    while (pow_of_2 < Q_LENGTH) {
-        exponent++;
-        pow_of_2 = pow(2, exponent);
-    };
+
+    /// put pattern in a box, get it's length
+    int pow_of_2 = 2;
+    while (pow_of_2 < Q_LENGTH) {pow_of_2 *= 2;}
     
     Q_LENGTH = pow_of_2;
 
-    constexpr int CELL_SIZE = 25;
-    constexpr float PADDING = CELL_SIZE / 5;
+    /// set cell's size to fill screen
+    int CELL_SIZE = w/Q_LENGTH; 
+    const float PADDING = CELL_SIZE / 5;
+    CELL_SIZE = w/(Q_LENGTH + PADDING);
 
     Quadtree q = Quadtree(Q_LENGTH);
 
@@ -49,7 +59,7 @@ int main(int argc, char *argv[])
     std::cout << "PROGRAM STARTED\n";
 
     SDL_Window *win = SDL_CreateWindow("Life", Q_LENGTH * CELL_SIZE + 2 * PADDING, Q_LENGTH * CELL_SIZE + 2 * PADDING,
-                                       SDL_WINDOW_BORDERLESS);
+                                       SDL_WINDOW_FULLSCREEN);
     if (win == nullptr)
     {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;
@@ -85,7 +95,7 @@ int main(int argc, char *argv[])
                 {
                 case SDLK_SPACE:
                     q.expandRoot();
-                    q.root = q.evolve(q.root);
+                    q.root = q.evolve(q.root, one_gen_increment);
                     break;
                 case SDLK_Q:
                     quit = true;

@@ -248,32 +248,43 @@ Node* Quadtree::getCenterNode(Node* n) {
     });
 }
 
-Node* Quadtree::evolve(Node* n) {
+Node* Quadtree::evolve(Node* n, Speed speed) {
     if (n->level == 2) return baseCase(n);
     if (n->result) return n->result;
     else {
-        Node* node1Res = evolve(n->children[0]);
-        Node* node2Res = evolve(assembleAuxNodes(n, 'N'));
-        Node* node3Res = evolve(n->children[1]);
-        Node* node4Res = evolve(assembleAuxNodes(n, 'W'));
-        Node* node5Res = evolve(assembleAuxNodes(n, 'C'));
-        Node* node6Res = evolve(assembleAuxNodes(n, 'E'));
-        Node* node7Res = evolve(n->children[2]);
-        Node* node8Res = evolve(assembleAuxNodes(n, 'S'));
-        Node* node9Res = evolve(n->children[3]);
+        Node* node1Res = evolve(n->children[0], speed);
+        Node* node2Res = evolve(assembleAuxNodes(n, 'N'), speed);
+        Node* node3Res = evolve(n->children[1], speed);
+        Node* node4Res = evolve(assembleAuxNodes(n, 'W'), speed);
+        Node* node5Res = evolve(assembleAuxNodes(n, 'C'), speed);
+        Node* node6Res = evolve(assembleAuxNodes(n, 'E'), speed);
+        Node* node7Res = evolve(n->children[2], speed);
+        Node* node8Res = evolve(assembleAuxNodes(n, 'S'), speed);
+        Node* node9Res = evolve(n->children[3], speed);
 
         Node* intermediateNode1 = join({node1Res, node2Res, node4Res, node5Res});
         Node* intermediateNode2 = join({node2Res, node3Res, node5Res, node6Res});
         Node* intermediateNode3 = join({node4Res, node5Res, node7Res, node8Res});
         Node* intermediateNode4 = join({node5Res, node6Res, node8Res, node9Res});
 
-        Node* result = join({
+        Node* result;
+
+        if (speed == Speed::FAST) {   
+            result = join({
+            evolve(intermediateNode1, speed),
+            evolve(intermediateNode2, speed),
+            evolve(intermediateNode3, speed),
+            evolve(intermediateNode4, speed)
+            });
+        } else {
+            result = join({
             getCenterNode(intermediateNode1),
             getCenterNode(intermediateNode2),
             getCenterNode(intermediateNode3),
             getCenterNode(intermediateNode4)
         });
-
+}
+        
         n->result = result;
 
         return result;

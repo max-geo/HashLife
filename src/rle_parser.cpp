@@ -97,7 +97,6 @@ void parseRle(Quadtree& q, string path) {
                 case 'o': 
                     for (int c = 0; c < count; c++) {
                         q.insert({i, j});
-                        cout << "i: " << i << "; j: " << j << endl;
                         i++;
                     }
                     resetCount(digits, count);

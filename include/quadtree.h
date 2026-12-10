@@ -6,6 +6,9 @@
 #include <unordered_map>
 #include <array>
 
+
+enum class Speed {NORMAL, FAST, HYPER};
+
 struct Point {
     int x;
     int y;
@@ -43,7 +46,7 @@ public:
     Node* root = nullptr;
     
     Node* insert(Point p, Node* start_n = nullptr);
-    Node* evolve(Node* n);
+    Node* evolve(Node* n, Speed speed);
     Node* expandRoot();
     
     std::vector<Cell> aliveCells(Node* start_n = nullptr);

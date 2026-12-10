@@ -3,7 +3,7 @@
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <string>
-#include <cmath>
+
 
 
 void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, float PADDING)
@@ -21,13 +21,25 @@ void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, floa
 int main(int argc, char *argv[])
 {   
     // TODO: zoom in, adjust cellsize without grid depending on it etc.
-    if (argc < 2) {
-        std::cerr << "Arguments missing. [PATTERN_PATH]";
+    std::string PATTERN_PATH;
+    Speed speed = Speed::NORMAL;
+
+    bool path_set = false;
+    for (int i = 1; i < argc; ++i) {
+        std::string_view arg = argv[i];
+
+        if (i == 1) {
+            PATTERN_PATH = arg;
+            path_set = true;
+        }
+        if (arg == "--fast") speed = Speed::FAST;
+        if (arg == "--hyper") speed = Speed::HYPER;
+    }
+
+    if (!path_set) {
+        std::cout << "PATH NOT SET!" << std::endl;
         return 1;
-    }   
-    
-    std::string PATTERN_PATH = argv[1];
-    RLEHeader header = parseHeader(PATTERN_PATH);
+    }
     
     SDL_Init(SDL_INIT_VIDEO);
     std::cout << "PROGRAM STARTED\n";
@@ -38,6 +50,8 @@ int main(int argc, char *argv[])
 
     int w;
     w = mode->w;
+    
+    RLEHeader header = parseHeader(PATTERN_PATH);
 
     /// pattern's biggest dimension
     int Q_LENGTH = (header.height < header.width) ? header.width : header.height;
@@ -54,9 +68,6 @@ int main(int argc, char *argv[])
     CELL_SIZE = w/(Q_LENGTH + PADDING);
 
     Quadtree q = Quadtree(Q_LENGTH);
-
-    SDL_Init(SDL_INIT_VIDEO);
-    std::cout << "PROGRAM STARTED\n";
 
     SDL_Window *win = SDL_CreateWindow("Life", Q_LENGTH * CELL_SIZE + 2 * PADDING, Q_LENGTH * CELL_SIZE + 2 * PADDING,
                                        SDL_WINDOW_FULLSCREEN);
@@ -95,7 +106,7 @@ int main(int argc, char *argv[])
                 {
                 case SDLK_SPACE:
                     q.expandRoot();
-                    q.root = q.evolve(q.root, one_gen_increment);
+                    q.root = q.evolve(q.root, speed);
                     break;
                 case SDLK_Q:
                     quit = true;

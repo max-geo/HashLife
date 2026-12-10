@@ -9,6 +9,6 @@ struct RLEHeader {
     std::string rule;
 };
 
-RLEHeader parseHeader(std::string line);
 RLEHeader updateHeader(std::string line);
-void parseRle(Quadtree& q, std::string path);
+RLEHeader parseHeader(std::string path);
+void parseRle(Quadtree& q, std::string path, Point origin);

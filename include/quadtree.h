@@ -2,9 +2,8 @@
 
 #include <vector>
 #include <memory>
-#include <optional> 
-#include <unordered_map>
 #include <array>
+#include <unordered_map>
 
 
 enum class Speed {NORMAL, FAST, HYPER};
@@ -24,10 +23,8 @@ struct Node {
     int population;
     int level;
 
-    Node* result; //middle half-size square after 2^(k-2) generations
+    Node* result = nullptr; //middle half-size square after 2^(k-2) generations
 };
-
-// base cases 
 
 struct NodeArrayHash {
     std::size_t operator()(const std::array<Node*, 4>& a) const noexcept {
@@ -74,5 +71,6 @@ private:
     void recurse(std::vector<Cell>& cells, Node* n, Point curr_position, int curr_length);
 
     std::unordered_map<std::array<Node*, 4>, Node*, NodeArrayHash> table;
-    std::unordered_map<Node*, Node*, NodeArrayHash> result_table;
+
+    std::vector<std::unique_ptr<Node>> allocatedNodes;
 };

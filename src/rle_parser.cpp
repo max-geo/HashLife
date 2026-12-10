@@ -3,7 +3,7 @@
 #include <regex>
 #include <cctype>
 #include <vector>
-#include <iostream>
+#include <stdexcept>
 #include <fstream>
 #include <stdexcept>
 
@@ -36,7 +36,7 @@ RLEHeader parseHeader(string path) {
     ifstream file(path);
 
     if (!file.is_open()) {
-        cerr << "Couldn't open file, probably a wrong path.";
+        throw std::runtime_error("Couldn't open file, probably a wrong path.");
     }
 
     string line;
@@ -67,12 +67,12 @@ void resetCount(vector<int>& digits, int& count) {
     count = 1;
 }
 
-void parseRle(Quadtree& q, string path) {
+void parseRle(Quadtree& q, string path, Point origin) {
     ifstream file(path);
 
     if (!file.is_open()) {
-        cerr << "Couldn't open file, probably a wrong path.";
-    }
+        throw std::runtime_error("Couldn't open file, probably a wrong path.");
+    } 
 
     string line;
 
@@ -96,7 +96,7 @@ void parseRle(Quadtree& q, string path) {
                     
                 case 'o': 
                     for (int c = 0; c < count; c++) {
-                        q.insert({i, j});
+                        q.insert({origin.x + i, origin.y + j});
                         i++;
                     }
                     resetCount(digits, count);
@@ -107,6 +107,7 @@ void parseRle(Quadtree& q, string path) {
                     i = 0;
                     resetCount(digits, count);
                     break;
+
                 case '!':
                     return;
             } 

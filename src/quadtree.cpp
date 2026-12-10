@@ -12,13 +12,15 @@ using namespace::std;
 Quadtree::Quadtree(int p_length) {
     length = p_length;
     max_level = log2(length);
-    
-    dead = new Node{
-        {nullptr, nullptr, nullptr, nullptr}, 0, 0, nullptr // children, pop, level, result
-    };
-    alive = new Node{
-        {nullptr, nullptr, nullptr, nullptr}, 1, 0, nullptr
-    };
+
+    unique_ptr<Node> deadNode = make_unique<Node>(Node{{nullptr, nullptr, nullptr, nullptr}, 0, 0, nullptr});
+    dead = deadNode.get();
+
+    unique_ptr<Node> aliveNode = make_unique<Node>(Node{{nullptr, nullptr, nullptr, nullptr}, 1, 0, nullptr});
+    alive = aliveNode.get();
+
+    allocatedNodes.push_back(std::move(deadNode));
+    allocatedNodes.push_back(std::move(aliveNode));
 
     Node* child = dead; 
 
@@ -30,21 +32,21 @@ Quadtree::Quadtree(int p_length) {
     root = child;
 }
 
-Node* Quadtree::join(const array<Node*, 4>& arr) { //TODO: DELETE NEW OBJECTS
-    if (table.contains(arr)) return table.at(arr);
-    else {
-        int new_level = arr[0]->level + 1;
+Node* Quadtree::join(const array<Node*, 4>& arr) {
+    auto it = table.find(arr);
+    if (it != table.end()) return it->second;
+    
+    int new_level = arr[0]->level + 1;
 
-        int new_population = 0; 
-        for (int i = 0; i < arr.size(); i++) {
-            new_population += arr[i]->population;
-        }
-        
-        Node* n = new Node{arr, new_population, new_level};
-        table.emplace(arr, n);
-
-        return n;
-    }
+    int new_population = 0; 
+    for (const Node* child : arr) new_population += child->population;
+    
+    unique_ptr<Node> n = make_unique<Node>(Node{arr, new_population, new_level, nullptr});
+    Node* result = n.get();
+    allocatedNodes.push_back(move(n));
+    table.emplace(arr, result);
+    return result;
+    
 }
 
 bool Quadtree::isAlive(Point p, Node* start_n) {
@@ -131,9 +133,9 @@ Node* Quadtree::insert(const Point p, Node* start_n) { // NOTE: no check for out
 
 /// Calculates center of 4x4 level 2 node
 Node* Quadtree::baseCase(Node* n) {
-    Node* center = join({dead, dead, dead, dead});
-
     if (n->result) return n->result;
+
+    Node* center = join({dead, dead, dead, dead});
 
     for (int i = 1; i <= 2; i++) {
         for (int j = 1; j <= 2; j++) {
@@ -282,7 +284,8 @@ Node* Quadtree::evolve(Node* n, Speed speed) {
             getCenterNode(intermediateNode2),
             getCenterNode(intermediateNode3),
             getCenterNode(intermediateNode4)
-        });
+        }
+    );
 }
         
         n->result = result;

@@ -6,12 +6,12 @@
 
 
 
-void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, float PADDING)
+void paintRects(SDL_Renderer *ren, const std::vector<Cell>& cells, int CELL_SIZE, float PADDING, float ox, float oy)
 {
     SDL_SetRenderDrawColor(ren, 0, 0, 0, SDL_ALPHA_OPAQUE);
-    for (auto cell : cells)
+    for (const auto& cell : cells)
     {
-        SDL_FRect rect{cell.x * CELL_SIZE + PADDING, cell.y * CELL_SIZE + PADDING, cell.length * CELL_SIZE - PADDING,
+        SDL_FRect rect{ox + cell.x * CELL_SIZE + PADDING, oy + cell.y * CELL_SIZE + PADDING, cell.length * CELL_SIZE - PADDING,
                        cell.length * CELL_SIZE - PADDING};
         SDL_RenderFillRect(ren, &rect);
     }
@@ -21,26 +21,31 @@ void paintRects(SDL_Renderer *ren, std::vector<Cell> &cells, int CELL_SIZE, floa
 int main(int argc, char *argv[])
 {   
     // TODO: zoom in, adjust cellsize without grid depending on it etc.
+    /// Handle command-line arguments
     std::string PATTERN_PATH;
     Speed speed = Speed::NORMAL;
 
-    bool path_set = false;
     for (int i = 1; i < argc; ++i) {
         std::string_view arg = argv[i];
-
-        if (i == 1) {
-            PATTERN_PATH = arg;
-            path_set = true;
-        }
         if (arg == "--fast") speed = Speed::FAST;
-        if (arg == "--hyper") speed = Speed::HYPER;
+        else if (arg == "--hyper") speed = Speed::HYPER;
+        else PATTERN_PATH = arg;
     }
 
-    if (!path_set) {
+    if (PATTERN_PATH.empty()) {
         std::cout << "PATH NOT SET!" << std::endl;
         return 1;
     }
     
+    /// Read RLE header
+    RLEHeader header;
+    try {
+        header = parseHeader(PATTERN_PATH);
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << " (" << PATTERN_PATH << ")\n";
+        return 1;
+    }
+
     SDL_Init(SDL_INIT_VIDEO);
     std::cout << "PROGRAM STARTED\n";
 
@@ -48,10 +53,9 @@ int main(int argc, char *argv[])
     SDL_DisplayID display = SDL_GetPrimaryDisplay();
     const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
 
-    int w;
+    int w, h;
     w = mode->w;
-    
-    RLEHeader header = parseHeader(PATTERN_PATH);
+    h = mode->h;
 
     /// pattern's biggest dimension
     int Q_LENGTH = (header.height < header.width) ? header.width : header.height;
@@ -63,9 +67,12 @@ int main(int argc, char *argv[])
     Q_LENGTH = pow_of_2;
 
     /// set cell's size to fill screen
-    int CELL_SIZE = w/Q_LENGTH; 
+    int CELL_SIZE = std::min(w, h)/Q_LENGTH; 
     const float PADDING = CELL_SIZE / 5;
-    CELL_SIZE = w/(Q_LENGTH + PADDING);
+    CELL_SIZE = std::min(w, h)/(Q_LENGTH + PADDING);
+    
+    float ox = (w - Q_LENGTH * CELL_SIZE) / 2.0f;
+    float oy = (h - Q_LENGTH * CELL_SIZE) / 2.0f;
 
     Quadtree q = Quadtree(Q_LENGTH);
 
@@ -86,8 +93,9 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return 1;
     }
-    
-    parseRle(q, PATTERN_PATH);
+
+    Point origin = {(Q_LENGTH - header.width) / 2, (Q_LENGTH - header.height) / 2};
+    parseRle(q, PATTERN_PATH, origin);
 
     SDL_Event e;
 
@@ -100,7 +108,7 @@ int main(int argc, char *argv[])
             switch (e.type)
             {
             case SDL_EVENT_QUIT:
-                quit = true;
+                quit = true; break;
             case SDL_EVENT_KEY_DOWN:
                 switch (e.key.key)
                 {
@@ -117,7 +125,7 @@ int main(int argc, char *argv[])
         SDL_SetRenderDrawColor(ren, 255, 255, 255, SDL_ALPHA_OPAQUE);
         SDL_RenderClear(ren);
         std::vector<Cell> cells = q.aliveCells();
-        paintRects(ren, cells, CELL_SIZE, PADDING);
+        paintRects(ren, cells, CELL_SIZE, PADDING, ox, oy);
         SDL_RenderPresent(ren);
     }
 
